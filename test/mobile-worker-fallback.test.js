@@ -1,15 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import worker from "../src/worker.js";
 
-test("serves a cache-safe mobile paging fallback until new assets are live", async () => {
-  const worker = await readFile(
-    new URL("../src/worker.js", import.meta.url),
-    "utf8",
-  );
-
-  assert.match(worker, /url\.pathname === "\/app\.js"/);
-  assert.match(worker, /script\.includes\("pageTouchGesture"\)/);
-  assert.match(worker, /__canglingMobilePaging/);
-  assert.match(worker, /headers\.set\("cache-control", "no-store"\)/);
+test("serves the continuous-scroll app unchanged without stale paging injection", async () => {
+  const script = 'console.log("continuous-scroll");';
+  const response = await worker.fetch(new Request("https://example.com/app.js?v=20261207"), {
+    ASSETS: { fetch: async () => new Response(script, {headers: {"content-type": "text/javascript", "cache-control": "public, max-age=3600"}}) },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.ok(response.headers.has("content-security-policy"));
+  assert.equal(await response.text(), script);
 });

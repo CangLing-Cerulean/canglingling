@@ -10,12 +10,15 @@
     <meta property="og:title" content="沧翎翎的小窝" />
     <meta property="og:description" content="一只蓝色小龙的网络秘密基地。" />
     <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#f2f7ff" />
+    <meta name="theme-color" content="#101c24" />
     <title>沧翎翎的小窝</title>
     <link rel="stylesheet" href="/styles.css?v=20260721-15" />
-    <script type="module" src="/app.js?v=20260721-15"></script>
+    <link rel="stylesheet" href="/journey.css?v=20261207" />
+    <link rel="icon" href="/dragon-secret.png" />
+    <script type="module" src="/app.js?v=20261207"></script>
   </head>
   <body class="page-body">
+    <a class="skip-link" href="#about">跳到内容</a>
     <div class="page-glow glow-one" aria-hidden="true"></div>
     <div class="page-glow glow-two" aria-hidden="true"></div>
 
@@ -29,17 +32,22 @@
           <small>CangLingLing</small>
         </span>
       </a>
-      <nav aria-label="主导航">
+      <nav id="main-navigation" aria-label="主导航">
         <a href="#about">关于</a>
         <a href="#gallery">图集</a>
         <a href="#now">近况</a>
         <a href="#notes">笔记</a>
-        <a class="nav-pill" href="#guestbook">留言板 <span>↓</span></a>
+        <a class="nav-pill" href="#guestbook">留言板</a>
       </nav>
+      <div class="header-tools">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="切换浅色模式" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button>
+        <button class="icon-button" id="menu-toggle" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="main-navigation"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      </div>
     </header>
 
     <main id="page-deck">
       <section class="hero shell site-page is-active" id="top" data-page-title="首页">
+        <div class="hero-landscape" aria-hidden="true"><div class="aurora"></div><div class="planet"></div><div class="landscape-ridge ridge-back"></div><div class="landscape-ridge ridge-front"></div></div>
         <div class="hero-copy">
           <p class="eyebrow"><i></i> <span data-content="eyebrow">小窝开放中 · 欢迎偶然路过</span></p>
           <h1>
@@ -53,14 +61,14 @@
             我把互联网的一小块地方，布置成了自己的秘密基地。
           </p>
           <div class="hero-actions" data-visual="heroActions" data-visual-label="首页按钮组">
-            <a class="button button-dark" href="#about"><span data-content="heroPrimaryAction">进来看看</span> <span>↓</span></a>
+            <a class="button button-dark" href="#about"><span data-content="heroPrimaryAction">进来看看</span></a>
             <a
               class="button button-light"
               href="https://github.com/CangLing-Cerulean"
               target="_blank"
               rel="noreferrer"
             >
-              <span data-content="heroGithubAction">去 GitHub 找我</span> <span>↗</span>
+              <span data-content="heroGithubAction">去 GitHub 找我</span>
             </a>
           </div>
         </div>
@@ -75,10 +83,11 @@
           <div class="orbit orbit-b" aria-hidden="true"></div>
           <figure class="portrait" data-visual="heroAvatarPhoto" data-visual-label="首页头像图片">
             <img
-              src="https://avatars.githubusercontent.com/u/264303424?v=4"
+              src="/avatar.png"
               width="420"
               height="420"
               alt="沧翎翎的 GitHub 头像"
+              fetchpriority="high"
             />
           </figure>
           <div class="species-card">
@@ -88,6 +97,8 @@
           <small class="location-note" data-content="location">杭州 · HANGZHOU</small>
           <small class="dragon-note" data-content="dragonNote">BLUE DRAGON</small>
         </div>
+        <a class="hero-scroll" href="#about"><span>向下探索</span><span class="scroll-line" aria-hidden="true"></span></a>
+        <div class="hero-coordinate" aria-hidden="true">CANG LING LING / PERSONAL SPACE</div>
       </section>
 
       <section class="about shell section site-page" id="about" data-page-title="关于">
@@ -207,7 +218,7 @@
             aria-labelledby="comments-title"
           >
             <div class="panel-heading">
-              <div><span class="paw">🐾</span><h3 id="comments-title" data-content="commentsTitle">访客留言</h3></div>
+              <div><span class="paw" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></span><h3 id="comments-title" data-content="commentsTitle">访客留言</h3></div>
               <div class="panel-actions">
                 <button class="write-comment-button" id="open-comment-form" type="button">
                   写留言 <span>→</span>
@@ -305,7 +316,7 @@
     </main>
 
     <footer class="site-footer shell">
-      <div><span>🐾</span><strong data-content="footerTitle">沧翎翎的小窝</strong></div>
+      <div><strong data-content="footerTitle">沧翎翎的小窝</strong></div>
       <p data-content="footerText">Made slowly, with curiosity and a little bit of magic.</p>
       <span aria-hidden="true"></span>
     </footer>

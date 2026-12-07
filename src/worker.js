@@ -895,79 +895,6 @@ async function handleApi(request, env, pathname) {
   return json({ error: "接口不存在" }, 404);
 }
 
-const mobilePagingCompatibilityPatch = String.raw`
-;(() => {
-  if (window.__canglingMobilePaging) return;
-  window.__canglingMobilePaging = true;
-  const pages = [...document.querySelectorAll(".site-page")];
-  const deck = document.querySelector("#page-deck");
-  if (!deck || pages.length < 2) return;
-  let gesture = null;
-  let lockedUntil = 0;
-
-  const openPage = (index) => {
-    const page = pages[Math.max(0, Math.min(pages.length - 1, index))];
-    if (!page) return;
-    const link = document.querySelector('a[href="#' + page.id + '"]');
-    if (link) link.click();
-  };
-
-  deck.addEventListener("touchstart", (event) => {
-    if (event.touches.length !== 1 || document.querySelector("dialog[open]")) {
-      gesture = null;
-      return;
-    }
-    const activeIndex = pages.findIndex((page) => page.classList.contains("is-active"));
-    const page = pages[activeIndex];
-    const touch = event.touches[0];
-    if (!page || !touch) return;
-    gesture = {
-      activeIndex,
-      startX: touch.clientX,
-      startY: touch.clientY,
-      atTop: page.scrollTop <= 3,
-      atBottom: page.scrollTop + page.clientHeight >= page.scrollHeight - 3,
-    };
-  }, { passive: true });
-
-  deck.addEventListener("touchend", (event) => {
-    const current = gesture;
-    gesture = null;
-    if (!current || document.querySelector("dialog[open]")) return;
-    const touch = event.changedTouches[0];
-    if (!touch) return;
-    const deltaX = touch.clientX - current.startX;
-    const deltaY = touch.clientY - current.startY;
-    if (Math.abs(deltaY) < 56 || Math.abs(deltaY) <= Math.abs(deltaX) * 1.15) return;
-    const forward = deltaY < 0;
-    if ((forward && !current.atBottom) || (!forward && !current.atTop)) return;
-    const now = Date.now();
-    if (now < lockedUntil) return;
-    lockedUntil = now + 650;
-    openPage(current.activeIndex + (forward ? 1 : -1));
-  }, { passive: true });
-
-  deck.addEventListener("touchcancel", () => {
-    gesture = null;
-  }, { passive: true });
-})();`;
-
-async function servePageScript(request, env) {
-  const response = await env.ASSETS.fetch(request);
-  if (!response.ok) return response;
-  const script = await response.text();
-  const body = script.includes("pageTouchGesture")
-    ? script
-    : `${script}\n${mobilePagingCompatibilityPatch}`;
-  const headers = new Headers(response.headers);
-  headers.set("cache-control", "no-store");
-  headers.delete("content-length");
-  return new Response(body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
-}
 
 export default {
   async fetch(request, env) {
@@ -981,7 +908,14 @@ export default {
         return await handleApi(request, env, url.pathname);
       }
       if (url.pathname === "/app.js") {
-        return withSecurityHeaders(await servePageScript(request, env));
+        const response = await env.ASSETS.fetch(request);
+        const headers = new Headers(response.headers);
+        headers.set("cache-control", "no-store");
+        return withSecurityHeaders(new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers,
+        }));
       }
       return withSecurityHeaders(await env.ASSETS.fetch(request));
     } catch (error) {

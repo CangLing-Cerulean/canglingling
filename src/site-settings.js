@@ -103,10 +103,10 @@ export const fontFamilies = Object.freeze({
 export const defaultTheme = Object.freeze({
   fontFamily: "modern",
   baseFontSize: 16,
-  backgroundColor: "#f3f8ff",
-  textColor: "#17243d",
-  primaryColor: "#4f7fff",
-  deepColor: "#244cc1",
+  backgroundColor: "#101b23",
+  textColor: "#edf4f5",
+  primaryColor: "#72e2d0",
+  deepColor: "#268d99",
 });
 
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;

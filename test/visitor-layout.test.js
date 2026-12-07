@@ -81,60 +81,25 @@ test("uses the shared light theme on the fourth page", async () => {
   assert.doesNotMatch(nowRule, /#16243e/);
 });
 
-test("keeps the page centered without a separate paging control", async () => {
-  const [html, script, styles] = await Promise.all([
-    readPublicFile("index.html"),
-    readPublicFile("app.js"),
-    readPublicFile("styles.css"),
-  ]);
-
-  assert.doesNotMatch(html, /class="page-controls"/);
-  assert.doesNotMatch(script, /pagePrevious|pageNext|pageCurrent|pageTotal/);
-  assert.doesNotMatch(styles, /\.page-controls/);
-  assert.match(
-    styles,
-    /\.page-body \.site-header \{[\s\S]*?left:\s*50%[\s\S]*?translateX\(-50%\)/,
-  );
-  assert.match(
-    styles,
-    /\.site-page\.shell \{[\s\S]*?left:\s*50%[\s\S]*?translate:\s*-50% 0/,
-  );
-  assert.match(styles, /scrollbar-gutter:\s*stable both-edges/);
-  assert.match(
-    styles,
-    /html \{[\s\S]*?overflow-x:\s*clip/,
-    "the root page must not retain a hidden horizontal scroll range",
-  );
-  assert.match(
-    styles,
-    /\.page-body \{[\s\S]*?overflow:\s*clip/,
-    "page navigation must not shift toward off-screen decoration",
-  );
-  assert.match(
-    script,
-    /function resetHorizontalViewport\(\)[\s\S]*?window\.scrollTo\(0, window\.scrollY\)/,
-    "every page must recover from a browser-restored horizontal offset",
-  );
-  assert.match(
-    script,
-    /window\.addEventListener\("scroll", resetHorizontalViewport/,
-    "the shared page deck must stay centered on every chapter",
-  );
+test("visitor navigation uses continuous scrolling without wheel interception", async () => {
+  const [script, styles] = await Promise.all([readPublicFile("app.js"), readPublicFile("journey.css")]);
+  assert.match(script, /page\.scrollIntoView/);
+  assert.match(script, /IntersectionObserver/);
+  assert.doesNotMatch(script, /pageTouchGesture|pageTransitionLockedUntil/);
+  assert.match(styles, /height: auto; opacity: 1; visibility: visible/);
 });
 
-test("lets touch devices swipe through every page without visible paging keys", async () => {
-  const [html, script] = await Promise.all([
-    readPublicFile("index.html"),
-    readPublicFile("app.js"),
-  ]);
+test("mobile navigation and theme controls expose accessible state", async () => {
+  const html = await readPublicFile("index.html");
+  assert.match(html, /id="theme-toggle"[^>]*aria-pressed="false"/);
+  assert.match(html, /id="menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="main-navigation"/);
+  assert.match(html, /src="\/avatar\.png"/);
+});
 
-  assert.doesNotMatch(html, /class="page-controls"/);
-  assert.match(script, /"touchstart"/);
-  assert.match(script, /"touchend"/);
-  assert.match(script, /gesture\.startedAtBottom/);
-  assert.match(script, /gesture\.startedAtTop/);
-  assert.match(
-    script,
-    /goToPage\(currentPageIndex \+ \(goingDown \? 1 : -1\)\)/,
-  );
+test("carousel only scrolls its own track on a continuous page", async () => {
+  const script = await readPublicFile("app.js");
+  const carousel = script.slice(script.indexOf("function updateCarousel"), script.indexOf("function renderCarousel"));
+  assert.match(carousel, /track\.scrollTo/);
+  assert.doesNotMatch(carousel, /scrollIntoView/);
+  assert.match(carousel, /document\.visibilityState/);
 });

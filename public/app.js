@@ -90,8 +90,6 @@ let carouselItems = [];
 let carouselIndex = 0;
 let carouselTimer = null;
 let currentPageIndex = 0;
-let pageTransitionLockedUntil = 0;
-let pageTouchGesture = null;
 let inlineThemeDraft = null;
 let inlineBlocksDraft = [];
 let inlineContentLayoutDraft = {};
@@ -258,11 +256,13 @@ function updateCarousel(index, smooth = true) {
     (index + carouselItems.length) % carouselItems.length;
   const slides = elements.carouselTrack.querySelectorAll(".carousel-slide");
   const slide = slides[carouselIndex];
-  slide?.scrollIntoView({
-    behavior: smooth ? "smooth" : "auto",
-    block: "nearest",
-    inline: "start",
-  });
+  if (slide) {
+    const track = elements.carouselTrack;
+    track.scrollTo({
+      left: track.scrollLeft + slide.getBoundingClientRect().left - track.getBoundingClientRect().left,
+      behavior: smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
+    });
+  }
   for (const [dotIndex, dot] of [
     ...elements.carouselDots.querySelectorAll("button"),
   ].entries()) {
@@ -273,9 +273,14 @@ function updateCarousel(index, smooth = true) {
 
 function startCarouselTimer() {
   if (carouselTimer) window.clearInterval(carouselTimer);
-  if (carouselItems.length < 2) return;
+  if (carouselItems.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   carouselTimer = window.setInterval(
-    () => updateCarousel(carouselIndex + 1),
+    () => {
+      const bounds = elements.carouselTrack.getBoundingClientRect();
+      if (document.visibilityState === "visible" && bounds.bottom > 0 && bounds.top < window.innerHeight) {
+        updateCarousel(carouselIndex + 1);
+      }
+    },
     6500,
   );
 }
@@ -509,6 +514,14 @@ function resetHorizontalViewport() {
 }
 
 function goToPage(index, updateHash = true) {
+  if (!state.inlineEditing) {
+    const page = elements.pages[Math.max(0, Math.min(elements.pages.length - 1, Number(index) || 0))];
+    if (!page) return;
+    currentPageIndex = elements.pages.indexOf(page);
+    page.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start"});
+    if (updateHash) history.pushState(null, "", `#${page.id}`);
+    return;
+  }
   const nextIndex = Math.min(
     elements.pages.length - 1,
     Math.max(0, Number(index) || 0),
@@ -536,128 +549,55 @@ function goToPage(index, updateHash = true) {
 }
 
 function initializePageDeck() {
-  window.addEventListener("scroll", resetHorizontalViewport, { passive: true });
-  const hash = location.hash.slice(1);
-  const initialIndex = elements.pages.findIndex((page) => page.id === hash);
-  goToPage(initialIndex >= 0 ? initialIndex : 0, false);
-
+  for (const page of elements.pages) page.removeAttribute("aria-hidden");
   for (const link of document.querySelectorAll('a[href^="#"]')) {
-    const targetIndex = elements.pages.findIndex(
-      (page) => `#${page.id}` === link.getAttribute("href"),
-    );
-    if (targetIndex < 0) continue;
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      goToPage(targetIndex);
-    });
+    const index = elements.pages.findIndex(page => `#${page.id}` === link.getAttribute("href"));
+    if (index < 0) continue;
+    link.addEventListener("click", event => { event.preventDefault(); goToPage(index); });
   }
-
-  window.addEventListener("keydown", (event) => {
-    const target = event.target;
-    if (
-      target instanceof HTMLInputElement ||
-      target instanceof HTMLTextAreaElement ||
-      target instanceof HTMLSelectElement ||
-      target?.isContentEditable
-    ) {
-      return;
+  const header = document.querySelector(".site-header");
+  const observer = new IntersectionObserver(entries => {
+    if (state.inlineEditing) return;
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      currentPageIndex = elements.pages.indexOf(entry.target);
+      header.querySelectorAll('nav a[href^="#"]').forEach(link => {
+        const active = link.hash === `#${entry.target.id}`;
+        link.classList.toggle("is-active", active);
+        if (active) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
     }
-    if (["ArrowDown", "PageDown"].includes(event.key)) {
-      event.preventDefault();
-      goToPage(currentPageIndex + 1);
-    }
-    if (["ArrowUp", "PageUp"].includes(event.key)) {
-      event.preventDefault();
-      goToPage(currentPageIndex - 1);
-    }
+  }, {rootMargin:"-15% 0px -65% 0px"});
+  elements.pages.forEach(page => observer.observe(page));
+  window.addEventListener("hashchange", () => {
+    const index = elements.pages.findIndex(page => page.id === location.hash.slice(1));
+    if (index >= 0) goToPage(index, false);
   });
-
-  window.addEventListener(
-    "wheel",
-    (event) => {
-      if (state.inlineEditing) return;
-      if (document.querySelector("dialog[open]")) return;
-      const page = elements.pages[currentPageIndex];
-      if (!page || Math.abs(event.deltaY) < 24) return;
-      const goingDown = event.deltaY > 0;
-      const canScrollDown =
-        page.scrollTop + page.clientHeight < page.scrollHeight - 3;
-      const canScrollUp = page.scrollTop > 3;
-      if ((goingDown && canScrollDown) || (!goingDown && canScrollUp)) return;
-
-      event.preventDefault();
-      const now = Date.now();
-      if (now < pageTransitionLockedUntil) return;
-      pageTransitionLockedUntil = now + 650;
-      goToPage(currentPageIndex + (goingDown ? 1 : -1));
-    },
-    { passive: false },
-  );
-
-  const deck = document.querySelector("#page-deck");
-  deck?.addEventListener(
-    "touchstart",
-    (event) => {
-      if (state.inlineEditing || document.querySelector("dialog[open]")) {
-        pageTouchGesture = null;
-        return;
-      }
-      if (event.touches.length !== 1) {
-        pageTouchGesture = null;
-        return;
-      }
-
-      const page = elements.pages[currentPageIndex];
-      const touch = event.touches[0];
-      if (!page || !touch) return;
-
-      pageTouchGesture = {
-        pageIndex: currentPageIndex,
-        startX: touch.clientX,
-        startY: touch.clientY,
-        startedAtTop: page.scrollTop <= 3,
-        startedAtBottom:
-          page.scrollTop + page.clientHeight >= page.scrollHeight - 3,
-      };
-    },
-    { passive: true },
-  );
-
-  deck?.addEventListener(
-    "touchend",
-    (event) => {
-      const gesture = pageTouchGesture;
-      pageTouchGesture = null;
-      if (!gesture || gesture.pageIndex !== currentPageIndex) return;
-      if (state.inlineEditing || document.querySelector("dialog[open]")) return;
-
-      const touch = event.changedTouches[0];
-      if (!touch) return;
-      const deltaX = touch.clientX - gesture.startX;
-      const deltaY = touch.clientY - gesture.startY;
-      if (Math.abs(deltaY) < 56 || Math.abs(deltaY) <= Math.abs(deltaX) * 1.15) {
-        return;
-      }
-
-      const goingDown = deltaY < 0;
-      if (goingDown && !gesture.startedAtBottom) return;
-      if (!goingDown && !gesture.startedAtTop) return;
-
-      const now = Date.now();
-      if (now < pageTransitionLockedUntil) return;
-      pageTransitionLockedUntil = now + 650;
-      goToPage(currentPageIndex + (goingDown ? 1 : -1));
-    },
-    { passive: true },
-  );
-
-  deck?.addEventListener(
-    "touchcancel",
-    () => {
-      pageTouchGesture = null;
-    },
-    { passive: true },
-  );
+  window.addEventListener("scroll", () => header.classList.toggle("is-scrolled", window.scrollY > 32), {passive:true});
+  const toggle = document.querySelector("#theme-toggle");
+  let theme = null;
+  try { theme = localStorage.getItem("den-theme"); } catch {}
+  function applyTheme(value) {
+    document.documentElement.dataset.mode = value;
+    toggle.setAttribute("aria-pressed", String(value === "light"));
+    toggle.setAttribute("aria-label", value === "light" ? "切换深色模式" : "切换浅色模式");
+  }
+  applyTheme(theme === "light" ? "light" : "dark");
+  toggle.addEventListener("click", () => {
+    const value = document.documentElement.dataset.mode === "light" ? "dark" : "light";
+    applyTheme(value);
+    try { localStorage.setItem("den-theme", value); } catch {}
+  });
+  const menu = document.querySelector("#menu-toggle");
+  menu.addEventListener("click", () => {
+    const expanded = menu.getAttribute("aria-expanded") !== "true";
+    menu.setAttribute("aria-expanded", String(expanded));
+    header.classList.toggle("menu-open", expanded);
+  });
+  header.querySelectorAll("nav a").forEach(link => link.addEventListener("click", () => {
+    menu.setAttribute("aria-expanded", "false"); header.classList.remove("menu-open");
+  }));
 }
 
 function setInlineMessage(element, message, isError = false) {
@@ -2088,6 +2028,7 @@ function enterInlineEditing(settings) {
     element.spellcheck = true;
   }
   populateInlineTheme(settings.theme || {});
+  goToPage(currentPageIndex, false);
   renderSlideRail();
   editorHistory = [];
   editorHistoryIndex = -1;
@@ -2103,6 +2044,7 @@ function enterInlineEditing(settings) {
 function leaveInlineEditing(clearSession = true) {
   state.inlineEditing = false;
   document.body.classList.remove("is-inline-editing");
+  elements.pages.forEach(page => page.removeAttribute("aria-hidden"));
   elements.adminDock.hidden = true;
   if (editorHistoryTimer) window.clearTimeout(editorHistoryTimer);
   editorHistoryTimer = null;
