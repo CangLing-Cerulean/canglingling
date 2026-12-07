@@ -20,12 +20,12 @@ test("keeps the visitor message form behind a separate entry", async () => {
 test("uses the supplied dragon art for the brand and administrator surfaces", async () => {
   const html = await readPublicFile("index.html");
   assert.equal(
-    [...html.matchAll(/src="\/dragon-secret\.png"/g)].length,
+    [...html.matchAll(/src="\.\/dragon-secret\.png"/g)].length,
     3,
   );
   assert.match(
     html,
-    /class="brand-mark"[\s\S]*?<img src="\/dragon-secret\.png"/,
+    /class="brand-mark"[\s\S]*?<img src="\.\/dragon-secret\.png"/,
   );
 });
 
@@ -93,7 +93,29 @@ test("mobile navigation and theme controls expose accessible state", async () =>
   const html = await readPublicFile("index.html");
   assert.match(html, /id="theme-toggle"[^>]*aria-pressed="false"/);
   assert.match(html, /id="menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="main-navigation"/);
-  assert.match(html, /src="\/avatar\.png"/);
+  assert.match(html, /src="\.\/avatar\.png"/);
+});
+
+test("homepage assets resolve at the origin root and under a GitHub Pages project path", async () => {
+  const [html, css, script] = await Promise.all([
+    readPublicFile("index.html"),
+    readPublicFile("journey.css"),
+    readPublicFile("app.js"),
+  ]);
+  const assets = new Set([
+    ...Array.from(html.matchAll(/<(?:link|script|img)\b[^>]*?\b(?:src|href)="([^"]+)"/g), match => match[1]),
+    ...Array.from(css.matchAll(/url\("([^"]+)"\)/g), match => match[1]),
+    ...Array.from(script.matchAll(/from "(\.\/[^"]+)"/g), match => match[1]),
+  ]);
+  assert.ok(assets.size >= 7, "expected stylesheet, script and image references");
+  for (const base of ["https://example.com/", "https://example.com/canglingling/public/index.html"]) {
+    const directory = new URL(".", base);
+    for (const asset of assets) {
+      const url = new URL(asset, base);
+      assert.ok(url.href.startsWith(directory.href), asset);
+      assert.ok((await readPublicFile(url.pathname.slice(directory.pathname.length))).length > 0, asset);
+    }
+  }
 });
 
 test("carousel only scrolls its own track on a continuous page", async () => {

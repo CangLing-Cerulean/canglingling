@@ -107,7 +107,7 @@ button, a, input, textarea, select { outline-offset: 5px; }
 .info-card > div small { display: none; }
 .info-card h3 { font-size: 20px; }
 .info-card > div > span { font-size: 0; }
-.info-card > div > span::before { content: ""; display: block; width: 28px; height: 28px; background: var(--accent); mask: url("/compass.svg") center / contain no-repeat; }
+.info-card > div > span::before { content: ""; display: block; width: 28px; height: 28px; background: var(--accent); mask: url("./compass.svg") center / contain no-repeat; }
 .info-card p { font-size: 14px; color: var(--secondary); line-height: 1.9; }
 .info-card:nth-child(2) { background: linear-gradient(125deg, #2c4b581c, transparent), var(--surface-raised); }
 .info-card:nth-child(3) { background: linear-gradient(125deg, #3f74581c, transparent), var(--surface-raised); }
@@ -118,7 +118,7 @@ button, a, input, textarea, select { outline-offset: 5px; }
 .carousel-shell { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface-raised); }
 .carousel-track { min-height: 290px; background: none; }
 .carousel-empty { min-height: 290px; color: var(--secondary); background: radial-gradient(ellipse at 50% 70%, #60c9c012, transparent 65%); }
-.carousel-empty::before { content: ""; display: block; width: 80px; height: 80px; margin-bottom: 20px; background: url("/dragon-secret.png") center / contain no-repeat; opacity: .55; }
+.carousel-empty::before { content: ""; display: block; width: 80px; height: 80px; margin-bottom: 20px; background: url("./dragon-secret.png") center / contain no-repeat; opacity: .55; }
 .carousel-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .carousel-button { border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .carousel-button:disabled { opacity: .25; }
